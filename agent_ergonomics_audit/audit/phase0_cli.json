@@ -1,5 +1,5 @@
 {
-  "target_path": "/Users/zac/Source/cmdrvl/fingerprint",
+  "target_path": "[workspace]/fingerprint",
   "discovered_at": "2026-06-10T04:16:50Z",
   "languages": [
     "rust"

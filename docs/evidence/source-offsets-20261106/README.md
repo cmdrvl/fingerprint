@@ -25,7 +25,7 @@ six-filer manifest at `/tmp/bdc-six-filer-parity-20261106/manifest.jsonl`, and t
 directory's definitions. Its binary wrapper did exactly:
 
 ```sh
-exec /Users/zacharyruiz/Source/cmdrvl/fingerprint/target/debug/fingerprint --jobs 1 "$@"
+exec [workspace]/fingerprint/target/debug/fingerprint --jobs 1 "$@"
 ```
 
 The one-worker debug run took 296,701 ms, close to the harness's unchanged 300-second
