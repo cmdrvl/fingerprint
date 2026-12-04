@@ -18,6 +18,8 @@ brew install cmdrvl/tap/fingerprint
 
 </div>
 
+> **Try `fingerprint` offline in your browser:** Walk through the interactive 4-step demo and copy-ready Claude Artifact prompt at **[cmdrvl.com/tools/fingerprint/](https://cmdrvl.com/tools/fingerprint/)** (zero uploads, works offline) · Browse all 15 interactive CLI demos at **[cmdrvl.com/tools/](https://cmdrvl.com/tools/)**.
+
 ---
 
 You have 100,000 files in a data room. You've hashed them — you know the bytes are identical to yesterday. But *what kind* of file is `model_v3_FINAL.xlsx`? Is it an Argus DCF model, a rent roll, a debt schedule, or a blank template someone forgot to delete? The filename doesn't tell you. The extension doesn't tell you. The hash tells you the bytes haven't changed, but not what those bytes mean.
@@ -836,9 +838,15 @@ cargo test --test golden_output_determinism
 
 ---
 
-## Part of the epistemic spine
+## Part of the CMD+RVL Open-Source Suite
 
-fingerprint is one of nine shipped tools in [CMD+RVL's](https://github.com/cmdrvl) open-source epistemic toolchain. All tools are MIT licensed, deterministic, and composable via JSONL pipelines.
+`fingerprint` is part of [CMD+RVL's](https://github.com/cmdrvl) open-source epistemic toolchain. All tools are MIT licensed, deterministic, and composable via JSONL pipelines. Try the interactive offline demo & Claude Artifact prompt at **[cmdrvl.com/tools/fingerprint/](https://cmdrvl.com/tools/fingerprint/)**, browse all 15 interactive CLI demos at **[cmdrvl.com/tools/](https://cmdrvl.com/tools/)**, or explore browser verification with **[`@cmdrvl/web`](https://github.com/cmdrvl/web)**.
+
+- **`vacuum`** ([simulator](https://cmdrvl.com/tools/vacuum/) · [GitHub](https://github.com/cmdrvl/vacuum)) — survey local directories into a deterministic sorted JSONL manifest
+- **hashbytes (`hash`)** ([demo](https://cmdrvl.com/tools/hash/) · [GitHub](https://github.com/cmdrvl/hash)) — compute constant-memory parallel SHA-256 / BLAKE3 digests over manifests (`hashbytes`)
+- **`profile`** ([demo](https://cmdrvl.com/tools/profile/) · [GitHub](https://github.com/cmdrvl/profile)) — freeze header-row and column scopes into an immutable SHA-256 config
+- **`lock`** ([demo](https://cmdrvl.com/tools/lock/) · [GitHub](https://github.com/cmdrvl/lock)) — pin artifact hashes, fingerprints, and tool versions into a self-hashed lockfile
+- **`shape`** ([demo](https://cmdrvl.com/tools/shape/) · [GitHub](https://github.com/cmdrvl/shape)) — check schema, key, granularity, and type comparability before diffing
 
 ```
 vacuum --> hash --> fingerprint --> lock --> shape --> rvl --> pack
