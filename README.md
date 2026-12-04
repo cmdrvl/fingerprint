@@ -18,7 +18,7 @@ brew install cmdrvl/tap/fingerprint
 
 </div>
 
-> **Try `fingerprint` offline in your browser:** Walk through the interactive 4-step demo and copy-ready Claude Artifact prompt at **[cmdrvl.com/tools/fingerprint/](https://cmdrvl.com/tools/fingerprint/)** (zero uploads, works offline) · Browse all 15 interactive CLI demos at **[cmdrvl.com/tools/](https://cmdrvl.com/tools/)**.
+> **Try `fingerprint` offline in your browser:** Walk through the interactive 4-step demo and copy-ready Claude Artifact prompt at **[cmdrvl.com/tools/fingerprint/](https://cmdrvl.com/tools/fingerprint/)** (zero uploads, works offline) · Browse all 17 interactive CLI demos at **[cmdrvl.com/tools/](https://cmdrvl.com/tools/)**.
 
 ---
 
@@ -840,7 +840,7 @@ cargo test --test golden_output_determinism
 
 ## Part of the CMD+RVL Open-Source Suite
 
-`fingerprint` is part of [CMD+RVL's](https://github.com/cmdrvl) open-source epistemic toolchain. All tools are MIT licensed, deterministic, and composable via JSONL pipelines. Try the interactive offline demo & Claude Artifact prompt at **[cmdrvl.com/tools/fingerprint/](https://cmdrvl.com/tools/fingerprint/)**, browse all 15 interactive CLI demos at **[cmdrvl.com/tools/](https://cmdrvl.com/tools/)**, or explore browser verification with **[`@cmdrvl/web`](https://github.com/cmdrvl/web)**.
+`fingerprint` is part of [CMD+RVL's](https://github.com/cmdrvl) open-source epistemic toolchain. All tools are MIT licensed, deterministic, and composable via JSONL pipelines. Try the interactive offline demo & Claude Artifact prompt at **[cmdrvl.com/tools/fingerprint/](https://cmdrvl.com/tools/fingerprint/)**, browse all 17 interactive CLI demos at **[cmdrvl.com/tools/](https://cmdrvl.com/tools/)**, or explore browser verification with **[`@cmdrvl/web`](https://github.com/cmdrvl/web)**.
 
 - **`vacuum`** ([simulator](https://cmdrvl.com/tools/vacuum/) · [GitHub](https://github.com/cmdrvl/vacuum)) — survey local directories into a deterministic sorted JSONL manifest
 - **hashbytes (`hash`)** ([demo](https://cmdrvl.com/tools/hash/) · [GitHub](https://github.com/cmdrvl/hash)) — compute constant-memory parallel SHA-256 / BLAKE3 digests over manifests (`hashbytes`)
@@ -856,6 +856,8 @@ vacuum --> hash --> fingerprint --> lock --> shape --> rvl --> pack
                                             canon
 ```
 
+**Pairing with hosted data & MCPs:** `fingerprint` identifies local file layouts deterministically. When matching incoming files against cataloged public datasets or filing feeds, pair it with [**Reveal MCP**](https://cmdrvl.com/tools/reveal/) (keyed dataset catalog) and [**EDGAR MCP**](https://cmdrvl.com/tools/edgar/) (keyed SEC filing discovery).
+
 ---
 
-*`fingerprint` is part of the open-source toolchain from the [CMD+RVL](https://cmdrvl.com) lineage and AI enablement practice. MIT-licensed. Contributions welcome from any practice or stack.*
+*`fingerprint` is part of the open-source toolchain from [CMD+RVL](https://cmdrvl.com) ([CLI demos](https://cmdrvl.com/tools/) · [MCP servers](https://cmdrvl.com/mcp-servers/) · [workshops & engagements](https://cmdrvl.com/packages/)). MIT-licensed. Contributions welcome from any practice or stack.*
