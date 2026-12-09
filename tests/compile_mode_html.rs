@@ -183,6 +183,11 @@ fingerprint = {{ path = "{repo}" }}
         generated_package = generated_package,
     );
     fs::write(harness_dir.join("Cargo.toml"), cargo_toml).expect("write harness Cargo.toml");
+    fs::write(
+        harness_dir.join("Cargo.lock"),
+        include_bytes!("../Cargo.lock"),
+    )
+    .expect("seed offline harness with the workspace dependency versions");
 
     let main_rs = r#"use fingerprint::document::open_document_from_path;
 use fingerprint::Fingerprint;

@@ -124,6 +124,12 @@ Selector assertions target the real parsed HTML DOM with CSS selectors, in
 document order. They do not change the normalized heading/section/table model.
 Malformed selectors are definition errors surfaced as `E_INVALID_SELECTOR`.
 
+`node_text_regex` joins adjacent inline text as written and treats block and
+table-cell boundaries as spaces. Its optional `computed_text_align` accepts
+`center`, `left`, `right`, and `justify`. It matches explicit inline
+`text-align` declarations and legacy `align` attributes on the node or its
+ancestors. Stylesheets and browser defaults are outside this predicate.
+
 Use selectors when the input actually contains structural hints such as classes,
 attributes, centered/bold title blocks, or page-break markers. Do not ask the
 normalizer to infer those cues.
@@ -152,6 +158,8 @@ Optional fields:
 - `anchor_text_regex` on `region` optionally filters anchor-selector matches by
   visible node text. This is deterministic and does not add normalizer
   heuristics.
+- `computed_text_align` on `region` applies the same alignment filter as
+  `node_text_regex` to candidate anchors.
 - `stop_text_regex` on `region` optionally filters stop-selector matches by
   visible node text.
 - `continue_past` on `region` is a list of regexes for stop candidates such as

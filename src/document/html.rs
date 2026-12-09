@@ -317,9 +317,96 @@ fn should_capture_text_block(element: &ElementRef<'_>) -> bool {
         return false;
     }
 
-    !normalize_text_fragment(&element.text().collect::<Vec<_>>().join(" "))
-        .trim()
-        .is_empty()
+    !normalize_text_fragment(&element_text(*element)).is_empty()
+}
+
+pub(crate) fn selector_node_text(element: ElementRef<'_>) -> String {
+    element_text(element)
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn element_text(element: ElementRef<'_>) -> String {
+    let mut text = String::new();
+    for edge in element.traverse() {
+        match edge {
+            ego_tree::iter::Edge::Open(node) => match node.value() {
+                Node::Text(fragment) => text.push_str(&fragment.text),
+                Node::Element(element) if separates_text(element.name()) => text.push(' '),
+                _ => {}
+            },
+            ego_tree::iter::Edge::Close(node) => {
+                if let Node::Element(element) = node.value()
+                    && separates_text(element.name())
+                {
+                    text.push(' ');
+                }
+            }
+        }
+    }
+    text
+}
+
+fn separates_text(name: &str) -> bool {
+    is_block_container(name) || matches!(name, "br" | "tr" | "td" | "th" | "caption")
+}
+
+pub(crate) fn matches_text_align(node: ElementRef<'_>, expected: Option<&str>) -> bool {
+    let Some(expected) = expected else {
+        return true;
+    };
+    std::iter::once(node)
+        .chain(node.ancestors().filter_map(ElementRef::wrap))
+        .find_map(|element| {
+            let attribute = element.value();
+            match attribute.attr("style").and_then(inline_text_align) {
+                Some((value, _)) if matches!(value.as_str(), "inherit" | "unset") => None,
+                Some((value, _)) => Some(value),
+                None => attribute
+                    .attr("align")
+                    .map(str::trim)
+                    .map(str::to_ascii_lowercase)
+                    .filter(|value| {
+                        matches!(value.as_str(), "left" | "right" | "center" | "justify")
+                    }),
+            }
+        })
+        .is_some_and(|alignment| alignment == expected)
+}
+
+fn inline_text_align(style: &str) -> Option<(String, bool)> {
+    style
+        .split(';')
+        .filter_map(|declaration| {
+            let (name, value) = declaration.split_once(':')?;
+            if !name.trim().eq_ignore_ascii_case("text-align") {
+                return None;
+            }
+            let (value, important) = match value.split_once('!') {
+                Some((value, flag)) if flag.trim().eq_ignore_ascii_case("important") => {
+                    (value, true)
+                }
+                Some(_) => return None,
+                None => (value, false),
+            };
+            let value = value.trim().to_ascii_lowercase();
+            matches!(
+                value.as_str(),
+                "center"
+                    | "left"
+                    | "right"
+                    | "justify"
+                    | "inherit"
+                    | "unset"
+                    | "initial"
+                    | "start"
+                    | "end"
+                    | "match-parent"
+            )
+            .then_some((value, important))
+        })
+        .max_by_key(|(_, important)| *important)
 }
 
 fn is_block_container(name: &str) -> bool {
@@ -509,7 +596,7 @@ fn parse_table_row(row: ElementRef<'_>) -> Vec<TableCellSeed> {
         if let Some(cell) = ElementRef::wrap(child) {
             let name = cell.value().name();
             if name == "td" || name == "th" {
-                let text = normalize_text_fragment(&cell.text().collect::<Vec<_>>().join(" "));
+                let text = normalize_text_fragment(&element_text(cell));
                 let colspan = parse_span(cell.value().attr("colspan"));
                 let rowspan = parse_span(cell.value().attr("rowspan"));
                 cells.push(TableCellSeed {

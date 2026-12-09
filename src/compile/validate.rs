@@ -117,10 +117,12 @@ fn validate_assertion(format: &str, assertion: &NamedAssertion) -> Result<(), St
         Assertion::NodeTextRegex {
             selector,
             min_matches,
+            computed_text_align,
             ..
         } => {
             require_selector_html_format("node_text_regex", format)?;
             validate_selector("node_text_regex.selector", selector)?;
+            validate_text_align(computed_text_align.as_deref())?;
             if *min_matches == 0 {
                 return Err("node_text_regex.min_matches must be >= 1".to_owned());
             }
@@ -372,6 +374,13 @@ fn validate_usize_bounds(name: &str, min: Option<usize>, max: Option<usize>) -> 
     Ok(())
 }
 
+fn validate_text_align(value: Option<&str>) -> Result<(), String> {
+    if value.is_some_and(|value| !matches!(value, "center" | "left" | "right" | "justify")) {
+        return Err("computed_text_align must be center, left, right, or justify".to_owned());
+    }
+    Ok(())
+}
+
 fn validate_extract_sections(format: &str, extract: &[ExtractSection]) -> Result<(), String> {
     for section in extract {
         if section.name.trim().is_empty() {
@@ -379,6 +388,9 @@ fn validate_extract_sections(format: &str, extract: &[ExtractSection]) -> Result
         }
         if section.reporting_date.is_some() && section.r#type != "region" {
             return Err("reporting_date is supported only on HTML region extracts".to_owned());
+        }
+        if section.computed_text_align.is_some() && section.r#type != "region" {
+            return Err("computed_text_align is supported only on HTML region extracts".to_owned());
         }
 
         match section.r#type.as_str() {
@@ -401,6 +413,7 @@ fn validate_extract_sections(format: &str, extract: &[ExtractSection]) -> Result
             }
             "region" => {
                 require_region_html_format(format)?;
+                validate_text_align(section.computed_text_align.as_deref())?;
                 if let Some(config) = &section.reporting_date {
                     validate_selector("region.reporting_date.selector", &config.selector)?;
                     if config.text_regex.trim().is_empty() {
@@ -752,6 +765,7 @@ mod tests {
                     selector: "div".to_owned(),
                     pattern: "(?i)schedule of investments".to_owned(),
                     min_matches: 1,
+                    computed_text_align: None,
                 },
             },
             NamedAssertion {

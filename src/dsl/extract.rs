@@ -1,4 +1,6 @@
-use crate::document::html::{HtmlDocument, is_hard_page_break};
+use crate::document::html::{
+    HtmlDocument, is_hard_page_break, matches_text_align, selector_node_text,
+};
 use crate::document::html_source::{
     SourceElementLocations, SourceLocations, source_element_locations, source_locations,
 };
@@ -530,6 +532,7 @@ fn extract_region(doc: &Document, section: &ExtractSection) -> Result<Option<Val
     let anchors = html
         .select_nodes(anchor_selector)?
         .into_iter()
+        .filter(|node| matches_text_align(*node, section.computed_text_align.as_deref()))
         .filter(|node| node_matches_optional_regex(*node, anchor_text_regex.as_ref()))
         .filter_map(|node| {
             let located = locate_element(html, node, anchor_search_start)?;
@@ -939,15 +942,6 @@ fn region_byte_offsets(
         None => raw_len,
     };
     (start <= end).then_some(RawElementSpan { start, end })
-}
-
-fn selector_node_text(node: scraper::ElementRef<'_>) -> String {
-    node.text()
-        .collect::<Vec<_>>()
-        .join(" ")
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
 }
 
 fn region_date_text(

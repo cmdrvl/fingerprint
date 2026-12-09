@@ -1,3 +1,4 @@
+use crate::document::html::{matches_text_align, selector_node_text};
 use crate::document::{Document, HtmlDocument, StructuredDocument, Table};
 use crate::registry::AssertionResult;
 use calamine::{Reader, open_workbook_auto};
@@ -166,6 +167,8 @@ pub enum Assertion {
         pattern: String,
         #[serde(default = "default_min_matches")]
         min_matches: usize,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        computed_text_align: Option<String>,
     },
     AttrRegex {
         selector: String,
@@ -618,7 +621,14 @@ fn diagnostic_context(
             selector,
             pattern,
             min_matches,
-        } => selector_text_regex_diagnostic_context(doc, selector, pattern, *min_matches),
+            computed_text_align,
+        } => selector_text_regex_diagnostic_context(
+            doc,
+            selector,
+            pattern,
+            *min_matches,
+            computed_text_align.as_deref(),
+        ),
         Assertion::AttrRegex {
             selector,
             attr,
@@ -994,12 +1004,14 @@ fn selector_text_regex_diagnostic_context(
     selector: &str,
     pattern: &str,
     min_matches: usize,
+    computed_text_align: Option<&str>,
 ) -> Option<Value> {
     let html = get_html_document(doc).ok()?;
     let regex = Regex::new(pattern).ok()?;
     let nodes = html.select_nodes(selector).ok()?;
     let matching_excerpts: Vec<String> = nodes
         .iter()
+        .filter(|node| matches_text_align(**node, computed_text_align))
         .filter_map(|node| {
             let text = selector_node_text(*node);
             regex.is_match(&text).then(|| truncate_excerpt(&text, 160))
@@ -1052,14 +1064,6 @@ fn selector_text_excerpts(nodes: &[scraper::ElementRef<'_>], limit: usize) -> Ve
         .map(|text| truncate_excerpt(&text, 160))
         .take(limit)
         .collect()
-}
-
-fn selector_node_text(node: scraper::ElementRef<'_>) -> String {
-    collapse_inline_whitespace(&node.text().collect::<Vec<_>>().join(" "))
-}
-
-fn collapse_inline_whitespace(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 fn truncate_excerpt(text: &str, max_chars: usize) -> String {
@@ -1299,7 +1303,14 @@ fn evaluate_content_assertion(assertion: &Assertion, doc: &Document) -> Result<(
             selector,
             pattern,
             min_matches,
-        } => evaluate_node_text_regex(doc, selector, pattern, *min_matches),
+            computed_text_align,
+        } => evaluate_node_text_regex(
+            doc,
+            selector,
+            pattern,
+            *min_matches,
+            computed_text_align.as_deref(),
+        ),
         Assertion::AttrRegex {
             selector,
             attr,
@@ -2888,6 +2899,7 @@ fn evaluate_node_text_regex(
     selector: &str,
     pattern: &str,
     min_matches: usize,
+    computed_text_align: Option<&str>,
 ) -> Result<(), String> {
     let html = get_html_document(doc)?;
     let regex =
@@ -2895,6 +2907,7 @@ fn evaluate_node_text_regex(
     let nodes = html.select_nodes(selector)?;
     let match_count = nodes
         .iter()
+        .filter(|node| matches_text_align(**node, computed_text_align))
         .map(|node| selector_node_text(*node))
         .filter(|text| regex.is_match(text))
         .count();

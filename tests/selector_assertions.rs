@@ -110,11 +110,40 @@ fn sel_u01_node_text_regex_matches_styled_ares_title_without_heading_tags() {
             selector: "div[style*=\"text-align:center\"]".to_owned(),
             pattern: "(?i)schedules? of investments".to_owned(),
             min_matches: 1,
+            computed_text_align: None,
         },
         document,
     );
 
     assert!(result.passed, "unexpected failure: {:?}", result.detail);
+}
+
+#[test]
+fn selector_text_preserves_inline_fragments_and_inherits_alignment() {
+    let fixture = write_temp_html(
+        r#"<section style="TEXT-ALIGN : Center ! important; text-align: right">
+          <div class="title"><span>Fina</span><ix:part>ncial</ix:part>&nbsp;Report<br>10<span>.25%</span></div>
+          <div style="text-align: left"><div class="title">Overridden</div></div>
+          <table><tr align="right"><td>Alpha</td><td>Beta</td></tr></table>
+        </section>"#,
+    );
+    for (selector, pattern, alignment, expected) in [
+        (".title", "^Financial Report 10[.]25%$", "center", true),
+        (".title", "^Overridden$", "center", false),
+        (".title", "^Overridden$", "left", true),
+        ("tr", "^Alpha Beta$", "right", true),
+    ] {
+        let result = evaluate(
+            Assertion::NodeTextRegex {
+                selector: selector.to_owned(),
+                pattern: pattern.to_owned(),
+                min_matches: 1,
+                computed_text_align: Some(alignment.to_owned()),
+            },
+            HtmlDocument::open(fixture.path()).expect("open inline fixture"),
+        );
+        assert_eq!(result.passed, expected, "{pattern}: {:?}", result.detail);
+    }
 }
 
 #[test]

@@ -35,6 +35,8 @@ pub struct ExtractSection {
     pub anchor_selector: Option<String>,
     #[serde(default)]
     pub anchor_text_regex: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub computed_text_align: Option<String>,
     #[serde(default)]
     pub stop_selector: Option<String>,
     #[serde(default)]
@@ -771,6 +773,7 @@ assertions:
                 selector,
                 pattern,
                 min_matches,
+                ..
             } => {
                 assert_eq!(selector, "div[style*=\"text-align:center\"]");
                 assert!(pattern.contains("investments"));
