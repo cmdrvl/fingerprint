@@ -89,7 +89,8 @@ jobs:
             strip: macos
             use_cross: false
           - target: aarch64-apple-darwin
-            os: macos-15
+            # Xcode's macOS SDK also builds arm64 from an Intel host.
+            os: macos-15-intel
             archive_ext: tar.gz
             bin: fingerprint
             strip: macos
