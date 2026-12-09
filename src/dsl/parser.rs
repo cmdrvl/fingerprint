@@ -41,6 +41,14 @@ pub struct ExtractSection {
     pub stop_selector: Option<String>,
     #[serde(default)]
     pub stop_text_regex: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stop_scanning_at_selector: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stop_scanning_at_text_regex: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fence_mode: Option<FenceMode>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub emit_anchor_text: Option<bool>,
     #[serde(default)]
     pub continue_past: Vec<String>,
     /// None preserves the historical same-period continuation behavior.
@@ -65,6 +73,14 @@ pub struct ExtractSection {
     /// every leaf child, in first-seen order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub columns: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum FenceMode {
+    #[default]
+    Partition,
+    Truncate,
 }
 
 /// An explicit author-selected reporting-date role; no visual or date-role inference.

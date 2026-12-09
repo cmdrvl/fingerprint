@@ -620,6 +620,10 @@ fn generate_extracted_code(extract: &[ExtractSection]) -> String {
                     computed_text_align: {computed_text_align},
                     stop_selector: {stop_selector},
                     stop_text_regex: {stop_text_regex},
+                    stop_scanning_at_selector: {stop_scanning_at_selector},
+                    stop_scanning_at_text_regex: {stop_scanning_at_text_regex},
+                    fence_mode: {fence_mode},
+                    emit_anchor_text: {emit_anchor_text},
                     continue_past: {continue_past},
                     coalesce_by_as_of: {coalesce_by_as_of},
                     tokenized_byte_offsets: {tokenized_byte_offsets},
@@ -643,6 +647,13 @@ fn generate_extracted_code(extract: &[ExtractSection]) -> String {
             computed_text_align = codegen_option_string(section.computed_text_align.as_deref()),
             stop_selector = codegen_option_string(section.stop_selector.as_deref()),
             stop_text_regex = codegen_option_string(section.stop_text_regex.as_deref()),
+            stop_scanning_at_selector = codegen_option_string(section.stop_scanning_at_selector.as_deref()),
+            stop_scanning_at_text_regex = codegen_option_string(section.stop_scanning_at_text_regex.as_deref()),
+            fence_mode = section.fence_mode.map_or_else(
+                || "None".to_owned(),
+                |mode| format!("Some(fingerprint::dsl::parser::FenceMode::{mode:?})"),
+            ),
+            emit_anchor_text = codegen_option_display(section.emit_anchor_text),
             continue_past = codegen_string_vec(&section.continue_past),
             coalesce_by_as_of = codegen_option_display(section.coalesce_by_as_of),
             tokenized_byte_offsets = codegen_option_display(section.tokenized_byte_offsets),
@@ -747,10 +758,20 @@ mod tests {
             name: "segments".to_owned(),
             r#type: "region".to_owned(),
             coalesce_by_as_of: Some(false),
+            stop_scanning_at_selector: Some("h2".to_owned()),
+            stop_scanning_at_text_regex: Some("^Appendix".to_owned()),
+            fence_mode: Some(crate::dsl::parser::FenceMode::Truncate),
+            emit_anchor_text: Some(true),
             ..Default::default()
         }];
         let generated = generate_rust(&definition).unwrap();
         assert!(generated.contains("coalesce_by_as_of: Some(false),"));
+        assert!(generated.contains("stop_scanning_at_selector: Some(\"h2\".to_owned()),"));
+        assert!(generated.contains("stop_scanning_at_text_regex: Some(\"^Appendix\".to_owned()),"));
+        assert!(
+            generated.contains("fence_mode: Some(fingerprint::dsl::parser::FenceMode::Truncate),")
+        );
+        assert!(generated.contains("emit_anchor_text: Some(true),"));
         definition.extract[0].coalesce_by_as_of = None;
         assert!(
             generate_rust(&definition)

@@ -5,7 +5,7 @@ use crate::document::html_source::{
     SourceElementLocations, SourceLocations, source_element_locations, source_locations,
 };
 use crate::document::{Document, StructuredDocument};
-use crate::dsl::parser::{ExtractSection, ReportingDateConfig};
+use crate::dsl::parser::{ExtractSection, FenceMode, ReportingDateConfig};
 use calamine::{Reader, open_workbook_auto};
 use chrono::NaiveDate;
 use ego_tree::NodeId;
@@ -494,6 +494,8 @@ fn extract_region(doc: &Document, section: &ExtractSection) -> Result<Option<Val
         compile_optional_region_regex("anchor_text_regex", section.anchor_text_regex.as_deref())?;
     let stop_text_regex =
         compile_optional_region_regex("stop_text_regex", section.stop_text_regex.as_deref())?;
+    let fence_node = document_fence(html, section)?;
+    let fence_mode = section.fence_mode.unwrap_or_default();
 
     let continue_past = section
         .continue_past
@@ -527,6 +529,39 @@ fn extract_region(doc: &Document, section: &ExtractSection) -> Result<Option<Val
             None
         },
     };
+    let fence = fence_node.and_then(|node| {
+        let order = html.element_order_index(&node)?;
+        // Empty marker elements still fence the DOM even without a rendered line.
+        let normalized = locate_element(html, node, 0).unwrap_or_else(|| {
+            let line = html
+                .line_blocks
+                .iter()
+                .find_map(|block| {
+                    let element = ElementRef::wrap(html.dom.tree.get(block.element_id)?)?;
+                    (html.element_order_index(&element)? >= order).then_some(block.start_line)
+                })
+                .unwrap_or_else(|| html.normalized.lines().count() + 1);
+            LocatedElement {
+                order,
+                byte_end: line_byte_end(&html.normalized, line),
+                line,
+            }
+        });
+        let raw_span = if tokenized {
+            raw_locator.locate(node, 0)
+        } else {
+            source_locations(html)
+                .and_then(|locations| locations.get(&node.id()).cloned())
+                .map(|range| RawElementSpan {
+                    start: range.start,
+                    end: range.end,
+                })
+        };
+        Some(RegionBoundary {
+            normalized,
+            raw_span,
+        })
+    });
     let mut anchor_search_start = 0usize;
     let mut raw_anchor_search_start = 0usize;
     let anchors = html
@@ -560,6 +595,7 @@ fn extract_region(doc: &Document, section: &ExtractSection) -> Result<Option<Val
         .iter()
         .map(|anchor| anchor.node)
         .chain(stop_nodes.iter().copied())
+        .chain(fence_node)
         .collect::<Vec<_>>();
     let local_as_ofs = reporting_dates.as_ref().map(|dates| {
         local_boundaries
@@ -579,6 +615,10 @@ fn extract_region(doc: &Document, section: &ExtractSection) -> Result<Option<Val
     let mut covered_continuation: Option<(String, usize)> = None;
     let mut covered_until = 0;
     for (index, anchor) in anchors.iter().enumerate() {
+        let after_fence = fence.map(|fence| anchor.normalized.order >= fence.normalized.order);
+        if fence_mode == FenceMode::Truncate && after_fence == Some(true) {
+            break;
+        }
         let anchor_as_of = anchor_as_ofs[index].as_deref();
         // Explicit continuation anchors inside the preceding region must not
         // become duplicate segments when date coalescing is disabled.
@@ -623,7 +663,10 @@ fn extract_region(doc: &Document, section: &ExtractSection) -> Result<Option<Val
             coalesce_by_as_of,
             local_as_ofs.is_some(),
         );
-        let boundary = earlier_boundary(stop, next_anchor);
+        let boundary = earlier_boundary(
+            earlier_boundary(stop, next_anchor),
+            fence.filter(|_| after_fence == Some(false)),
+        );
         let end_line = boundary
             .map(|boundary| boundary.normalized.line)
             .unwrap_or_else(|| html.normalized.lines().count() + 1)
@@ -663,7 +706,7 @@ fn extract_region(doc: &Document, section: &ExtractSection) -> Result<Option<Val
                 })
             });
 
-        regions.push(json!({
+        let mut region = json!({
             "anchor_selector": anchor_selector,
             "stop_selector": stop_selector,
             "start_line": anchor.normalized.line,
@@ -672,14 +715,44 @@ fn extract_region(doc: &Document, section: &ExtractSection) -> Result<Option<Val
             "page_span": page_span,
             "byte_offsets": byte_offsets,
             "as_of": as_of,
-        }));
+        });
+        if let (FenceMode::Partition, Some(after)) = (fence_mode, after_fence) {
+            region["scope_boundary"] = json!(if after { "after_fence" } else { "before_fence" });
+        }
+        if section.emit_anchor_text == Some(true) {
+            region["anchor_text"] = json!(selector_node_text(anchor.node));
+        }
+        regions.push(region);
     }
 
-    if regions.len() == 1 {
-        Ok(regions.pop())
-    } else {
-        Ok(Some(json!({ "regions": regions })))
+    match regions.len() {
+        0 => Ok(None),
+        1 => Ok(regions.pop()),
+        _ => Ok(Some(json!({ "regions": regions }))),
     }
+}
+
+fn document_fence<'a>(
+    html: &'a HtmlDocument,
+    section: &ExtractSection,
+) -> Result<Option<ElementRef<'a>>, String> {
+    let regex = compile_optional_region_regex(
+        "stop_scanning_at_text_regex",
+        section.stop_scanning_at_text_regex.as_deref(),
+    )?;
+    let matches = |node: &ElementRef<'_>| node_matches_optional_regex(*node, regex.as_ref());
+    if let Some(selector) = &section.stop_scanning_at_selector {
+        return Ok(html.select_nodes(selector)?.into_iter().find(matches));
+    }
+    if regex.is_none() {
+        return Ok(None);
+    }
+    Ok(html
+        .line_blocks
+        .iter()
+        .filter_map(|block| ElementRef::wrap(html.dom.tree.get(block.element_id)?))
+        .filter(|node| node.value().name() != "table")
+        .find(matches))
 }
 
 fn next_non_continuation_anchor(

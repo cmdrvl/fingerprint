@@ -407,6 +407,14 @@ cargo build --release
 
 ## CLI Reference
 
+HTML region definitions can set `stop_scanning_at_selector` and
+`stop_scanning_at_text_regex` to find the first document fence. Without a
+selector, the regex searches rendered text blocks outside tables. The default
+`fence_mode: partition` tags regions `before_fence` or `after_fence`.
+`fence_mode: truncate` stops extraction at the fence. Set
+`emit_anchor_text: true` to include normalized anchor text independently of
+the fence.
+
 ### Run mode (default)
 
 Stream enrichment — reads JSONL, tests each record against fingerprints, emits enriched records.

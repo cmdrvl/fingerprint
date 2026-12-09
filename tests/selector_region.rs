@@ -4,13 +4,58 @@ use fingerprint::document::markdown::MarkdownDocument;
 use fingerprint::document::{Document, open_document_from_path};
 use fingerprint::dsl::content_hash::content_hash;
 use fingerprint::dsl::extract::extract;
-use fingerprint::dsl::parser::{ExtractSection, FingerprintDefinition};
+use fingerprint::dsl::parser::{ExtractSection, FenceMode, FingerprintDefinition};
 use serde_json::{Value, json};
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use tempfile::{NamedTempFile, tempdir};
+
+#[test]
+fn document_fence_partitions_or_truncates_without_crossing_the_appendix() {
+    let raw = concat!(
+        "<section><h1>Schedule <b>One</b> 2025-06-30</h1><table><tr><td>A</td></tr></table>",
+        "<h1>Schedule Two 2025-12-31</h1><table><tr><td>B</td></tr></table>",
+        "<h2>Appendix Notes</h2>",
+        "<h1>Schedule Three 2025-12-31</h1><table><tr><td>C</td></tr></table>",
+        "<h1>Schedule Four 2026-06-30</h1><table><tr><td>D</td></tr></table></section>",
+    );
+    let file = make_temp_html(raw);
+    let mut section = region_section("soi_region", "h1", "h1");
+    let legacy = region_value(file.path(), section.clone()).unwrap();
+    section.stop_scanning_at_text_regex = Some("Appendix Notes".to_owned());
+    section.emit_anchor_text = Some(true);
+    let result = region_value(file.path(), section.clone()).unwrap();
+    let regions = result["regions"].as_array().unwrap();
+    assert_eq!(regions.len(), 4, "{result}");
+    for (index, region) in regions.iter().enumerate() {
+        assert_eq!(region["table_indices"], json!([index]));
+        assert_eq!(
+            region["scope_boundary"],
+            if index < 2 {
+                "before_fence"
+            } else {
+                "after_fence"
+            }
+        );
+    }
+    assert_eq!(regions[0]["anchor_text"], "Schedule One 2025-06-30");
+    assert_eq!(regions[1]["byte_offsets"]["end"], raw.find("<h2>").unwrap());
+    section.stop_scanning_at_selector = Some("h2".to_owned());
+    section.fence_mode = Some(FenceMode::Truncate);
+    let truncated = region_value(file.path(), section.clone()).unwrap();
+    assert_eq!(
+        truncated["regions"].as_array().unwrap().len(),
+        2,
+        "{truncated}"
+    );
+    assert_eq!(truncated["regions"][1]["table_indices"], json!([1]));
+    section.stop_scanning_at_selector = None;
+    section.stop_scanning_at_text_regex = Some("No matching fence".to_owned());
+    section.emit_anchor_text = None;
+    assert_eq!(region_value(file.path(), section).unwrap(), legacy);
+}
 
 #[test]
 fn tokenized_region_offsets_preserve_exact_source_bytes() {

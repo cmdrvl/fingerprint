@@ -437,6 +437,14 @@ fn validate_extract_sections(format: &str, extract: &[ExtractSection]) -> Result
                 if let Some(selector) = &section.stop_selector {
                     validate_selector("region.stop_selector", selector)?;
                 }
+                if let Some(selector) = &section.stop_scanning_at_selector {
+                    validate_selector("region.stop_scanning_at_selector", selector)?;
+                }
+                validate_optional_region_regex(
+                    &section.name,
+                    "stop_scanning_at_text_regex",
+                    section.stop_scanning_at_text_regex.as_ref(),
+                )?;
                 validate_optional_region_regex(
                     &section.name,
                     "anchor_text_regex",

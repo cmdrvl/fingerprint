@@ -1026,6 +1026,10 @@ pub fn dsl_json_schema() -> String {
                     "computed_text_align": { "enum": ["center", "left", "right", "justify"] },
                     "stop_selector": { "type": "string" },
                     "stop_text_regex": { "type": "string" },
+                    "stop_scanning_at_selector": { "type": "string" },
+                    "stop_scanning_at_text_regex": { "type": "string" },
+                    "fence_mode": { "enum": ["partition", "truncate"], "default": "partition" },
+                    "emit_anchor_text": { "type": "boolean", "default": false },
                     "coalesce_by_as_of": { "type": "boolean", "default": true },
                     "tokenized_byte_offsets": { "type": "boolean", "default": false },
                     "reporting_date": {
